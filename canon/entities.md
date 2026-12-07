@@ -1,4 +1,4 @@
-# Gauge Entity Canon v1.8.0
+# Gauge Entity Canon v1.9.0
 
 Verbindliche Spezifikation des Entity-Modells aller Gauge-Integrationen
 (`go_gauge`, `command_gauge`). Master/Stil-Referenz: **ha-go-gauge 2.1.0**.
@@ -213,6 +213,12 @@ Sensoren tragen zusätzliche Attribute:
 Der Checker erzwingt diese Listen (`extra_state_attributes`); command_gauge
 liefert sie noch nicht (offener Paar-Change, vgl. ⚠️ CG-C3 / CG-N5 / CG-B6).
 
+**Reserve 1.9.0 (#59, §14.1):** `pace` wird bei Aktivierung auf
+`device_class: ENUM` mit `options = ["green", "yellow", "red"]` umgestellt.
+Kein `state_class` (bei ENUM unzulässig) und **kein** zusätzlicher
+`pace_ratio`-Sensor — der numerische Zwilling ist bereits `forecast`
+(`%`, MEASUREMENT). Bis zur Aktivierung bleibt das Schema unverändert.
+
 ✅ **CG-W2/CG-W3 (command_gauge, geschlossen in 1.0.0):** Keys sind kanonisch
 (`usage`, `reset`, `forecast`, `pace`, `remaining`, `time_to_reset`,
 `burn_rate`); der `usage`-Sensor liefert `None` bei `no_subscription`/`error`
@@ -270,6 +276,10 @@ Verhalten: `rate_limited` ON bei Fenster-Status `rate-limited`; bei
 device_class** (Kanon seit 1.6.0): CONNECTIVITY ließ HA den Zustand als
 „Getrennt" rendern — ein Abo ist ein Subskriptionszustand, keine Verbindung;
 Verbindung ist allein Sache von `api_reachable`.
+
+**Reserve 1.9.0 (#57, §14.2):** `limit_at_risk` (PROBLEM, je Fenster) als
+binärer Zwilling der roten Ampel. Bewusst **keine** dritte Schwelle: `is_on`
+nutzt dieselbe `pace_red_limit`-Number wie `pace` (Default 100).
 
 ### 5.1 `api_reachable` (go_gauge): accountweit, evidenz-/TTL-basiert
 
@@ -399,6 +409,10 @@ Translation-Key und Anzeigename.
 Custom-Kategorien. Bestehende Installationen behalten `entity_id` und
 Historie; die Entities wandern lediglich im UI in den Configuration-/
 Diagnostics-Bereich.
+
+**Reserve 1.9.0 (#58, §14.3):** Der Heartbeat `last_successful_update`
+(TIMESTAMP) wird bei Aktivierung als **zweite** `diagnostic`-Entity geführt
+(rein diagnostisch, kein Primärwert).
 
 ### 8.1 Numbers (4) — Wertebereiche sind Kanon (go_gauge-Werte)
 
@@ -730,3 +744,130 @@ Konto**: es gibt keine Konto-Entry, keinen Konto-Split, keine
 Kanons (§13.1) sind damit **go_gauge-spezifisch**; command_gauge bildet sie —
 soweit die CommandCode-API es hergibt — auf seiner eigenen Entry ab
 (⚠️ CG-C1/CG-C2 für die Pricing-Sensoren, ⚠️ CG-D1 als Doku-Info).
+
+## 14. Reserve-Kanon 1.9.0 (definiert, noch nicht erzwungen)
+
+Drei Erweiterungen aus den offenen HA-Integration-Issues (`ha-go-gauge`
+#57/#58/#59, gespiegelt in `ha-command-gauge` #18/#19/#20). Sie sind hier
+**verbindlich spezifiziert**, aber bewusst **noch nicht** in `entities[]` des
+Schemas und damit nicht checker-pflichtig (Verfahren wie Burn-Lookback 1.6.0 →
+1.7.0: reservieren, dann aktivieren). Grund: Keine der beiden Integrationen
+liefert sie heute; eine Aktivierung würde die Consumer-CI rot machen.
+
+`domain_extensions.go_gauge` trägt die beiden neuen Entity-Keys mit
+`phase: "reserved"`, `planned_canon_version: "1.10.0"` und
+`domains: ["go_gauge", "command_gauge"]`. Das Schema bleibt bei `pace`
+unverändert (`device_class: null`).
+
+**Warum `domains`:** Die Reserve-Keys liegen formal unter `go_gauge`, gelten
+aber für beide Consumer. Ohne das Feld kennt der Checker Erweiterungen nur für
+die eigene Domain — ein Repo, das ein reserviertes Feature vor der Aktivierung
+umsetzt, bekäme dann fälschlich „translation_key is not in the canon". Mit
+`domains` akzeptiert `check_canon.py` den Key in beiden Bäumen, **ohne**
+Attribute/`device_class`/Presence zu erzwingen (Reserve bleibt Reserve).
+`domains` ist für `phase: reserved` Pflicht und wird von `check_docs.py`
+validiert; domain-spezifische Erweiterungen ohne das Feld gelten weiterhin nur
+für ihre eigene Domain.
+
+### 14.1 `pace` → ENUM (#59)
+
+| Aspekt | Kanon |
+|---|---|
+| `device_class` | `ENUM` |
+| `options` | `["green", "yellow", "red"]` — **ohne** `unknown`: `native_value: None` rendert HA ohnehin als `unknown`, und `unknown` ist bei ENUM immer implizit erlaubt |
+| `state_class` | keine (bei ENUM unzulässig) |
+| State-Übersetzungen | keine — Enum-States roh wie `api_status` (§4) |
+| Übrige Deklaration | unverändert (`translation_key: pace`, Icons dynamisch, Attribute inkl. D22) |
+
+**Begründung:** Ein Sensor mit festem Zustandssatz gehört als ENUM
+deklariert (HA-Best-Practice). Automationen bekommen einen Dropdown statt
+Freitext, InfluxDB eine Kategorie.
+
+**Entscheidung gegen `pace_ratio`:** Der im Issue optionale numerische
+Zwilling existiert bereits als `forecast` (`%`, MEASUREMENT, dieselbe
+`forecast_percent`-Berechnung wie die Ampel). Ein zusätzlicher Sensor wäre
+ein Duplikat und wird **nicht** aufgenommen.
+
+**Test bei Aktivierung:** `_attr_options` enthält jeden Wert, den
+`pace_status()` liefern kann (sonst macht HA den State zu `unknown` und loggt
+eine Warnung).
+
+### 14.2 `limit_at_risk` (Binary Sensor, je Fenster, #57)
+
+| Aspekt | Kanon |
+|---|---|
+| Plattform / Scope | `binary_sensor`, je Fenster (`5h`/`week`/`month`) |
+| `translation_key` | `limit_at_risk` |
+| `unique_id`-Suffix | `limit_at_risk` |
+| `device_class` | `PROBLEM` |
+| Icon | `mdi:alert-octagon` |
+| EN-Name | `{window} Limit at Risk` |
+| Attribute | `usage_percent`, `forecast_percent`, `resets_at`, `threshold` |
+| `entity_category` | `null` (funktionaler Automations-Trigger, nicht diagnostisch) |
+
+**Verhalten:**
+
+- `is_on = pace_status(forecast_percent, warn_percent, pace_red_percent) == "red"`
+  — **dieselbe** Funktion und dieselben zwei Number-Grenzen wie die Ampel
+  (`warning_threshold`/`pace_red_limit`, Defaults 80/100), inklusive deren
+  defensivem Clamping (`red_above = max(red_above, green_below)`). Keine
+  dritte Number und keine nachgebaute Schwelle: eine Wahrheit, kein
+  Auseinanderlaufen.
+- `available = False`, solange kein belastbarer Forecast existiert (Mindest-
+  laufzeit nicht erreicht / `None`) — nie ein falsches OFF.
+- `rate_limited`/`exceeded` bleibt getrennt: der neue Sensor sagt „wird
+  passieren", nicht „ist passiert".
+
+**Begründung:** Automationen können präventiv reagieren (Modell wechseln,
+Last drosseln), ohne Template-Logik über den Forecast-Sensor. Binärer
+Zwilling der Ampel, nicht Ersatz.
+
+**Test bei Aktivierung:** Forecast 189 % bei `warn_percent` 80 →
+ON; kurze Laufzeit → unavailable; `pace_red_percent` 90, `warn_percent` 80,
+Forecast 95 → ON; `pace_red_percent` 70, `warn_percent` 80, Forecast 75 →
+ON (Clamping: Ampel ist dort ebenfalls rot).
+
+### 14.3 `last_successful_update` (Heartbeat, je Scope, #58)
+
+| Aspekt | Kanon |
+|---|---|
+| Plattform / Scope | `sensor`, je Scope (Workspace-Entry; command_gauge faktisch konto-weit) |
+| `translation_key` | `last_successful_update` |
+| `unique_id`-Suffix | `last_successful_update` |
+| `device_class` | `TIMESTAMP` |
+| `state_class` | keine |
+| Icon | `mdi:clock-check-outline` |
+| EN-Name | `Last Successful Update` |
+| Attribute | keine |
+| `entity_category` | `diagnostic` |
+
+**Verhalten:**
+
+- Wert = UTC-Zeitpunkt des letzten **erfolgreichen** Coordinator-Updates
+  (`native_value` = timezone-aware `datetime`, `dt_util.utcnow()`).
+- Wird bei **jedem** Erfolg neu gesetzt, auch wenn sich kein Messwert ändert
+  (das ist der ganze Zweck: HA schreibt States nur bei Änderung neu).
+- Bei Update-Fehler bleibt der **alte** Zeitstempel stehen und die Entity
+  bleibt `available` (Alter bleibt ablesbar); `None` vor dem ersten Erfolg.
+  Implementierung: `available` bewusst überschreiben — `CoordinatorEntity`
+  koppelt es sonst an `last_update_success` und die Entity wäre im Fehlerfall
+  verschwunden statt „alt".
+- `entity_registry_enabled_default: True` (Default, kein Opt-out).
+- Kein `force_update` auf den Mess-Sensoren (bläht den Recorder auf) und
+  kein `last_poll_duration` (YAGNI).
+
+**Begründung:** Ohne dieses Entity ist „Integration hängt" nicht von
+„Wert ist konstant" unterscheidbar; Monitoring auf Datenalter produziert
+Fehlalarme. Rein diagnostisch, keine Auswirkung auf bestehende Sensoren.
+
+**Test bei Aktivierung:** Poll ohne Datenänderung → Timestamp ändert sich;
+fehlgeschlagener Poll → Timestamp bleibt, `available` bleibt True.
+
+### 14.4 Aktivierung (1.10.0)
+
+Bei Aktivierung: `pace`-Eintrag in `entities[]` auf ENUM umstellen,
+`limit_at_risk` und `last_successful_update` von `domain_extensions` in
+`entities[]` verschieben (`domains` entfällt dann), `canon_version` bumpen,
+§8.0-Kategorie-Tabelle ergänzen, Matrix und README aktualisieren und den
+Checker gegen beide Repos laufen lassen (Paar-Change; keine ⚠️-ID nötig, wenn
+beide Repos im selben Release-Zug umsetzen).

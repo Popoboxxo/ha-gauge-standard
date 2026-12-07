@@ -360,10 +360,15 @@ def main() -> int:
                 code_keys[platform].add(info.translation_key)
                 key_to_class[(platform, info.translation_key)] = info
 
-    extensions = {
-        ext["translation_key"]
-        for ext in schema.get("domain_extensions", {}).get(domain, [])
-    }
+    # Translation keys an integration may legitimately ship. Besides its own
+    # domain_extensions, an entry may declare ``domains`` — that is how a key
+    # reserved for the canon (phase: reserved) is accepted in *both* consumer
+    # trees before it is activated in entities[].
+    extensions: set[str] = set()
+    for ext_domain, entries in schema.get("domain_extensions", {}).items():
+        for entry in entries:
+            if ext_domain == domain or domain in entry.get("domains", []):
+                extensions.add(entry["translation_key"])
 
     for entity in schema["entities"]:
         eid = entity["id"]

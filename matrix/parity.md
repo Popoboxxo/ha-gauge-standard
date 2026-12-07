@@ -1,8 +1,9 @@
 # Gauge Parity-Matrix (Pflegedatei)
 
-Stand: 2026-10-27 · Kanon **v1.8.0** (`canon/entities.md`, Master = go_gauge **2.1.0**,
-Konto-ConfigEntry + `account_`-Präfix, Burn-Lookback aktiviert; zusätzlich
-Repository-Hygiene `canon/repository.md` v1.7.0, Hygiene-Referenz go_gauge
+Stand: 2026-12-07 · Kanon **v1.9.0** (`canon/entities.md`, Master = go_gauge **2.1.0**,
+Konto-ConfigEntry + `account_`-Präfix, Burn-Lookback aktiviert; neu als
+**Reserve** definiert: ENUM-`pace`, `limit_at_risk`, `last_successful_update`;
+zusätzlich Repository-Hygiene `canon/repository.md` v1.7.0, Hygiene-Referenz go_gauge
 **2.0.2**) ·
 Konvergenz-Ziel: command_gauge **1.2.0** (Kanon-Konvergenz + `api_status`, korrigiertes synthetisches Monatsfenster).
 
@@ -111,6 +112,24 @@ Workspace-Modell-Settings (`*_auto_update_models`,
 | `subscription_active` (kein device_class) | ✅ | ✅ | ✅ |
 | `api_reachable` (konto-weit, tri-state auf Evidenz/TTL) | ✅ (accountweit: frischer Erfolg → ON, neutrale Antwort `no_subscription`/`auth_error` → unknown, nur frische Fehler → OFF, keine frische Evidenz → unknown; TTL 2× Konto-Intervall / 3× Usage-Intervall) | ✅ (`is_on` = `last_update_success` + `fetched_at`; bewusst immer `available`) | ✅ |
 | `credits_below_threshold` | — | ✅ (domain-erlaubt) | ✅ domain CG-B4 |
+
+## Reserve-Kanon 1.9.0 (definiert, nicht erzwungen)
+
+Aus `ha-go-gauge` #57/#58/#59 (gespiegelt `ha-command-gauge` #18/#19/#20).
+Noch nicht in `entities[]`: der Checker erzwingt weder Presence noch
+Attribute/`device_class`, akzeptiert die Keys aber via `domains` in **beiden**
+Consumer-Bäumen (so kann ein Repo ein Feature vorziehen, ohne als „not in
+canon" zu gelten). Aktivierung geplant für Kanon 1.10.0 als Paar-Change.
+
+| Feature | Kanon | go_gauge | command_gauge | Status |
+|---|---|---|---|---|
+| `pace` → `device_class: ENUM`, `options = [green, yellow, red]` (kein `pace_ratio`; numerischer Zwilling ist `forecast`) | §14.1 | geplant | geplant | Reserve |
+| `limit_at_risk` (binary_sensor, PROBLEM, je Fenster, `is_on` = `pace_status(...) == "red"`) | §14.2 | geplant | geplant | Reserve |
+| `last_successful_update` (sensor, TIMESTAMP, je Scope, `diagnostic`, Heartbeat) | §14.3 | geplant | geplant | Reserve |
+
+**Kein neuer ⚠️-Eintrag:** Die Features sind noch nicht erzwungen. Bei
+Aktivierung in 1.10.0 entstehen Abweichungen nur, falls ein Repo nicht im
+selben Release-Zug mitzieht (dann ⚠️-ID nachziehen).
 
 ## Settings
 

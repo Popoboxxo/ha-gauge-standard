@@ -1,6 +1,6 @@
 {
-  "canon_version": "1.8.0",
-  "stand": "2026-10-27",
+  "canon_version": "1.9.0",
+  "stand": "2026-12-07",
   "master": {
     "repo": "Popoboxxo/ha-go-gauge",
     "domain": "go_gauge",
@@ -468,6 +468,10 @@
       {"translation_key": "token_count", "entity_category": null, "platform": "sensor", "unit": null, "state_class": "MEASUREMENT", "icon": "mdi:counter", "name_en": "Tokens", "reason": "dto."},
       {"translation_key": "plan", "entity_category": null, "platform": "sensor", "unit": null, "state_class": null, "icon": "mdi:shield-account-outline", "name_en": "Plan", "reason": "dto."},
       {"translation_key": "credits_below_threshold", "entity_category": null, "platform": "binary_sensor", "device_class": "PROBLEM", "icon": null, "name_en": "Credits below threshold", "reason": "dto."}
+    ],
+    "go_gauge": [
+      {"translation_key": "limit_at_risk", "platform": "binary_sensor", "scope": "window", "device_class": "PROBLEM", "icon": "mdi:alert-octagon", "name_en": "{window} Limit at Risk", "unique_id_suffix": "limit_at_risk", "attributes": ["usage_percent", "forecast_percent", "resets_at", "threshold"], "entity_category": null, "phase": "reserved", "planned_canon_version": "1.10.0", "domains": ["go_gauge", "command_gauge"], "reason": "Binary twin of the red pace state: is_on = pace_status(forecast, warn_percent, pace_red_percent) == 'red' (same function and Number thresholds as pace, incl. its clamping); unavailable without a reliable forecast. Reserved in canon 1.9.0 (ha-go-gauge #57 / ha-command-gauge #18), see entities.md 14.2"},
+      {"translation_key": "last_successful_update", "platform": "sensor", "scope": "scope", "unit": null, "device_class": "TIMESTAMP", "state_class": null, "icon": "mdi:clock-check-outline", "name_en": "Last Successful Update", "unique_id_suffix": "last_successful_update", "attributes": [], "entity_category": "diagnostic", "phase": "reserved", "planned_canon_version": "1.10.0", "domains": ["go_gauge", "command_gauge"], "reason": "Heartbeat per scope: UTC timestamp of the last successful coordinator update, rewritten on every success even without a measurement change; old value kept and entity stays available on failure; None before first success. Reserved in canon 1.9.0 (ha-go-gauge #58 / ha-command-gauge #19), see entities.md 14.3"}
     ]
   },
   "settings_ranges": {

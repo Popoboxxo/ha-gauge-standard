@@ -140,6 +140,20 @@ CI (`canon.yml`) additionally runs the Checker against both Consumer-Repos.
 
 ## Status
 
+Kanon **v1.9.0** — **Reserve-Kanon** für drei Feature-Erweiterungen aus den
+HA-Integration-Issues (`ha-go-gauge` #57/#58/#59, gespiegelt in
+`ha-command-gauge` #18/#19/#20), vollständig spezifiziert in §14, aber noch
+**nicht** checker-pflichtig: `pace` wird künftig `device_class: ENUM`
+(`options = [green, yellow, red]`, kein zusätzlicher `pace_ratio`-Sensor — der
+numerische Zwilling ist bereits `forecast`), `limit_at_risk` ergänzt einen
+PROBLEM-Binary-Sensor je Fenster (dieselbe `pace_red_limit`-Schwelle wie die
+rote Ampel, keine dritte Number) und `last_successful_update` einen
+diagnostischen TIMESTAMP-Heartbeat je Scope. Beide neuen Keys liegen in
+`domain_extensions.go_gauge` mit `phase: reserved`, `planned_canon_version:
+1.10.0` und `domains: [go_gauge, command_gauge]` (in beiden Consumer-Bäumen
+akzeptiert, aber nicht erzwungen); `entities[]` und die Checker-Ausgabe für
+beide Repos bleiben unverändert. Aktivierung als Paar-Change in 1.10.0.
+
 Kanon **v1.8.0** — neue verbindliche **Entity-Kategorie-Policy** (§8.0):
 Settings-Numbers und Auto-Update-Switches werden `entity_category: config`,
 der Reset-Button bleibt `diagnostic`, Primärdaten und Refresh-Aktionen bleiben
